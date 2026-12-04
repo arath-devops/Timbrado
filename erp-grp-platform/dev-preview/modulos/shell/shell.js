@@ -176,6 +176,72 @@
     ]
   };
 
+  const DEMO_COMPRAS = [
+    {
+      id: 'rq-220', type: 'RQ', folio: 'RQ-220', title: 'Empaques corrugado Q4',
+      summary: 'Cajas y separadores para línea de ensamble.',
+      requester: 'Producción', org: 'ACME · Operaciones', vendor: '—',
+      amount: '$38,400 MXN', date: '2026-11-10', status: 'PENDING',
+      bandejaTaskId: 't-rq-220',
+      lines: [
+        { desc: 'Caja corrugada 40x30', qty: 800, amount: '$24,000' },
+        { desc: 'Separador cartón', qty: 800, amount: '$14,400' }
+      ]
+    },
+    {
+      id: 'rq-218', type: 'RQ', folio: 'RQ-218', title: 'Consumibles taller',
+      summary: 'Guantes, lijas y solvente menor.',
+      requester: 'Mantenimiento', org: 'ACME · Mantenimiento', vendor: '—',
+      amount: '$6,850 MXN', date: '2026-11-08', status: 'DRAFT',
+      lines: [
+        { desc: 'Guante nitrilo M', qty: 40, amount: '$2,400' },
+        { desc: 'Lija grano 120', qty: 60, amount: '$1,850' },
+        { desc: 'Solvente 4 L', qty: 8, amount: '$2,600' }
+      ]
+    },
+    {
+      id: 'rq-210', type: 'RQ', folio: 'RQ-210', title: 'Uniformes temporada',
+      summary: 'Playeras y pantalón industrial.',
+      requester: 'RH', org: 'ACME · RH', vendor: '—',
+      amount: '$22,100 MXN', date: '2026-11-05', status: 'APPROVED',
+      lines: [
+        { desc: 'Playera industrial L', qty: 30, amount: '$9,000' },
+        { desc: 'Pantalón cargo 34', qty: 30, amount: '$13,100' }
+      ]
+    },
+    {
+      id: 'oc-1042', type: 'OC', folio: 'OC-1042', title: 'ACME Aceros · placa',
+      summary: 'Placa acero al carbono según cotización C-991.',
+      requester: 'Compras', org: 'ACME · Compras', vendor: 'ACME Aceros SA',
+      amount: '$248,000 MXN', date: '2026-11-11', status: 'PENDING',
+      bandejaTaskId: 't-oc-1042',
+      lines: [
+        { desc: 'Placa 1/2\" ASTM A36', qty: 12, amount: '$180,000' },
+        { desc: 'Corte y embalaje', qty: 1, amount: '$68,000' }
+      ]
+    },
+    {
+      id: 'oc-1038', type: 'OC', folio: 'OC-1038', title: 'Empaques del Norte',
+      summary: 'OC abierta por recepción parcial.',
+      requester: 'Compras', org: 'ACME · Compras', vendor: 'Empaques del Norte',
+      amount: '$41,200 MXN', date: '2026-11-07', status: 'PARTIAL',
+      lines: [
+        { desc: 'Cinta fleje', qty: 100, amount: '$12,000' },
+        { desc: 'Esquineros', qty: 500, amount: '$29,200' }
+      ]
+    },
+    {
+      id: 'oc-1020', type: 'OC', folio: 'OC-1020', title: 'Servicios de calibración',
+      summary: 'OC cerrada · servicio recibido.',
+      requester: 'Calidad', org: 'ACME · Calidad', vendor: 'Metrología MX',
+      amount: '$15,600 MXN', date: '2026-10-28', status: 'CLOSED',
+      lines: [
+        { desc: 'Calibración báscula', qty: 2, amount: '$9,600' },
+        { desc: 'Certificados', qty: 2, amount: '$6,000' }
+      ]
+    }
+  ];
+
   const CATALOG_DEFS = [
     { id: 'CURRENCY', group: 'OPS', name: 'Monedas', desc: 'Moneda funcional y monedas de transacción', editable: true },
     { id: 'UOM', group: 'OPS', name: 'Unidades de medida', desc: 'Cantidades en compras, inventario y facturas', editable: true },
@@ -468,8 +534,13 @@
     bandeja: document.querySelector('[data-page="bandeja"]'),
     catalogos: document.querySelector('[data-page="catalogos"]'),
     usuarios: document.querySelector('[data-page="usuarios"]'),
+    compras: document.querySelector('[data-page="compras"]'),
     stub: document.querySelector('[data-page="stub"]')
   };
+  let comprasTab = 'RQ';
+  let selectedComprasId = null;
+  const comprasSearch = document.getElementById('comprasSearch');
+  const comprasStatus = document.getElementById('comprasStatus');
   const backHomeFromUsuarios = document.getElementById('backHomeFromUsuarios');
   const iamUserBody = document.getElementById('iamUserBody');
   const iamUserSearch = document.getElementById('iamUserSearch');
@@ -666,6 +737,154 @@
     renderIam();
   };
 
+  const comprasStatusMeta = (status) => {
+    const map = {
+      DRAFT: { label: 'Borrador', tone: 'info' },
+      PENDING: { label: 'En aprobación', tone: 'high' },
+      APPROVED: { label: 'Aprobado', tone: 'ok' },
+      REJECTED: { label: 'Rechazado', tone: 'high' },
+      OPEN: { label: 'Abierta', tone: 'info' },
+      PARTIAL: { label: 'Parcial', tone: 'med' },
+      CLOSED: { label: 'Cerrada', tone: 'ok' }
+    };
+    return map[status] || { label: status || '—', tone: 'info' };
+  };
+
+  const filteredComprasDocs = () => {
+    const q = (comprasSearch.value || '').trim().toLowerCase();
+    const st = comprasStatus.value;
+    return DEMO_COMPRAS.filter((d) => {
+      if (d.type !== comprasTab) return false;
+      if (st && d.status !== st) return false;
+      if (q) {
+        const hay = [d.folio, d.title, d.requester, d.vendor, d.summary].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  };
+
+  const renderComprasDetail = (doc) => {
+    const empty = document.getElementById('comprasDetailEmpty');
+    const body = document.getElementById('comprasDetailBody');
+    if (!doc) {
+      empty.hidden = false;
+      body.hidden = true;
+      return;
+    }
+    empty.hidden = true;
+    body.hidden = false;
+    const st = comprasStatusMeta(doc.status);
+    document.getElementById('comprasDocType').textContent = doc.type;
+    const statusEl = document.getElementById('comprasDocStatus');
+    statusEl.textContent = st.label;
+    statusEl.className = 'tag ' + st.tone;
+    document.getElementById('comprasDocFolio').textContent = doc.folio;
+    document.getElementById('comprasDocSummary').textContent = doc.summary;
+    document.getElementById('comprasDocRequester').textContent = doc.requester;
+    document.getElementById('comprasDocOrg').textContent = doc.org;
+    document.getElementById('comprasDocVendor').textContent = doc.vendor || '—';
+    document.getElementById('comprasDocAmount').textContent = doc.amount;
+    document.getElementById('comprasDocDate').textContent = formatLastAccess(doc.date + 'T12:00:00Z').replace(/,.*/, '') || doc.date;
+    document.getElementById('comprasDocLines').textContent = String((doc.lines || []).length);
+    document.getElementById('comprasLinesBody').innerHTML = (doc.lines || []).map((ln, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${ln.desc}</td>
+        <td>${ln.qty}</td>
+        <td>${ln.amount}</td>
+      </tr>
+    `).join('');
+    const btnSend = document.getElementById('btnComprasSend');
+    const btnBandeja = document.getElementById('btnComprasOpenBandeja');
+    btnSend.hidden = doc.status !== 'DRAFT';
+    btnBandeja.hidden = !doc.bandejaTaskId;
+    document.getElementById('comprasDocNote').textContent =
+      doc.type === 'RQ'
+        ? 'La requisición alimenta la OC tras aprobación (demo).'
+        : 'La recepción parcial/cierre se verá en Inventarios en una fase posterior.';
+  };
+
+  const renderCompras = () => {
+    const list = filteredComprasDocs();
+    document.getElementById('comprasListTitle').textContent =
+      comprasTab === 'RQ' ? 'Requisiciones' : 'Órdenes de compra';
+    document.getElementById('comprasCount').textContent = String(list.length);
+    document.getElementById('btnNewComprasDoc').textContent =
+      comprasTab === 'RQ' ? 'Nueva requisición' : 'Nueva OC';
+    const box = document.getElementById('comprasList');
+    if (!list.length) {
+      box.innerHTML = '<p class="empty">No hay documentos con estos filtros.</p>';
+      if (!list.some((d) => d.id === selectedComprasId)) {
+        selectedComprasId = null;
+        renderComprasDetail(null);
+      }
+      return;
+    }
+    if (!selectedComprasId || !list.some((d) => d.id === selectedComprasId)) {
+      selectedComprasId = list[0].id;
+    }
+    box.innerHTML = list.map((d) => {
+      const st = comprasStatusMeta(d.status);
+      const active = d.id === selectedComprasId;
+      return `
+        <button type="button" class="inbox-item linkish ${active ? 'is-active' : ''}" data-compras-id="${d.id}">
+          <div class="inbox-item-top">
+            <strong>${d.folio}</strong>
+            <span class="tag ${st.tone}">${st.label}</span>
+          </div>
+          <div class="muted">${d.title}</div>
+          <div class="muted">${d.amount} · ${d.requester}</div>
+        </button>
+      `;
+    }).join('');
+    box.querySelectorAll('[data-compras-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedComprasId = btn.dataset.comprasId;
+        renderCompras();
+      });
+    });
+    renderComprasDetail(DEMO_COMPRAS.find((d) => d.id === selectedComprasId) || null);
+  };
+
+  const setComprasTab = (tab) => {
+    comprasTab = tab;
+    selectedComprasId = null;
+    document.querySelectorAll('[data-compras-tab]').forEach((el) => {
+      el.classList.toggle('is-active', el.dataset.comprasTab === tab);
+    });
+    // Ajusta opciones de estado según pestaña
+    const rqStates = ['DRAFT', 'PENDING', 'APPROVED', 'REJECTED'];
+    const ocStates = ['PENDING', 'OPEN', 'PARTIAL', 'CLOSED', 'APPROVED', 'REJECTED'];
+    const allowed = tab === 'RQ' ? rqStates : ocStates;
+    [...comprasStatus.options].forEach((opt) => {
+      if (!opt.value) return;
+      opt.hidden = !allowed.includes(opt.value);
+    });
+    if (comprasStatus.value && !allowed.includes(comprasStatus.value)) {
+      comprasStatus.value = '';
+    }
+    renderCompras();
+  };
+
+  const showCompras = (docId) => {
+    hideAllPages();
+    pages.compras.hidden = false;
+    document.title = 'ERP · Compras';
+    setActiveRoute('/compras');
+    setDrawer(false);
+    if (docId) {
+      const doc = DEMO_COMPRAS.find((d) => d.id === docId || d.folio === docId);
+      if (doc) {
+        comprasTab = doc.type;
+        selectedComprasId = doc.id;
+        setComprasTab(doc.type);
+        return;
+      }
+    }
+    setComprasTab(comprasTab);
+  };
+
   const showStub = (label, route) => {
     if ((route || '') === '/bandeja' || (label || '').toLowerCase().includes('bandeja')) {
       showBandeja();
@@ -677,6 +896,10 @@
     }
     if ((route || '') === '/usuarios' || (label || '').toLowerCase().includes('usuario')) {
       showUsuarios();
+      return;
+    }
+    if ((route || '') === '/compras' || (label || '').toLowerCase().includes('compra')) {
+      showCompras();
       return;
     }
     hideAllPages();
@@ -705,6 +928,10 @@
       showUsuarios();
       return;
     }
+    if ((route || '') === '/compras') {
+      showCompras();
+      return;
+    }
     showStub(label, route);
   };
 
@@ -721,9 +948,43 @@
   backHomeFromBandeja.addEventListener('click', () => showDashboard());
   backHomeFromCatalogos.addEventListener('click', () => showDashboard());
   backHomeFromUsuarios.addEventListener('click', () => showDashboard());
+  document.getElementById('backHomeFromCompras').addEventListener('click', () => showDashboard());
   document.getElementById('backCatalogHub').addEventListener('click', () => {
     selectedCatalogId = null;
     showCatalogHub();
+  });
+  document.querySelectorAll('[data-compras-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => setComprasTab(tab.dataset.comprasTab));
+  });
+  comprasSearch.addEventListener('input', renderCompras);
+  comprasStatus.addEventListener('change', renderCompras);
+  document.getElementById('btnNewComprasDoc').addEventListener('click', () => {
+    confirmModalTitle.textContent = comprasTab === 'RQ' ? 'Nueva requisición' : 'Nueva orden de compra';
+    confirmModalText.textContent = 'En esta carcasa aún no se crea el documento; el alta real vendrá con el microservicio de compras.';
+    confirmModalHint.textContent = 'Por ahora usa los documentos demo de la lista.';
+    confirmModalOk.textContent = 'Entendido';
+    confirmModalOk.classList.remove('btn-danger', 'btn-ok');
+    confirmModalOk.classList.add('btn-primary');
+    confirmAction = () => setConfirmModal(false);
+    setConfirmModal(true);
+  });
+  document.getElementById('btnComprasSend').addEventListener('click', () => {
+    const doc = DEMO_COMPRAS.find((d) => d.id === selectedComprasId);
+    if (!doc || doc.status !== 'DRAFT') return;
+    doc.status = 'PENDING';
+    renderCompras();
+    confirmModalTitle.textContent = 'Enviada a aprobación';
+    confirmModalText.textContent = '«' + doc.folio + '» quedó en aprobación (demo de sesión).';
+    confirmModalHint.textContent = 'Puedes seguirla también desde la Bandeja cuando exista la tarea vinculada.';
+    confirmModalOk.textContent = 'Entendido';
+    confirmModalOk.classList.remove('btn-danger', 'btn-ok');
+    confirmModalOk.classList.add('btn-primary');
+    confirmAction = () => setConfirmModal(false);
+    setConfirmModal(true);
+  });
+  document.getElementById('btnComprasOpenBandeja').addEventListener('click', () => {
+    const doc = DEMO_COMPRAS.find((d) => d.id === selectedComprasId);
+    if (doc && doc.bandejaTaskId) showBandeja(doc.bandejaTaskId);
   });
 
   const flattenItems = (sections) => {
@@ -1866,6 +2127,7 @@
   if (bootPage === 'usuarios') showUsuarios();
   else if (bootPage === 'bandeja') showBandeja();
   else if (bootPage === 'catalogos') showCatalogos();
+  else if (bootPage === 'compras') showCompras(bootParams.get('doc') || null);
   else showDashboard();
   const bootIamTab = (bootParams.get('iam') || '').toUpperCase();
   if (bootPage === 'usuarios' && (bootIamTab === 'ROLES' || bootIamTab === 'MODULES' || bootIamTab === 'USERS')) {

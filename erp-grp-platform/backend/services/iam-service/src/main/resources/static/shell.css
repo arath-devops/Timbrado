@@ -390,6 +390,17 @@ input[type="checkbox"] {
   .bandeja-layout { grid-template-columns:1fr; }
 }
 .task-list { display:grid; gap:8px; }
+.task-list .inbox-item {
+  width:100%; text-align:left; border:1px solid var(--border); border-radius:10px;
+  background:#fff; padding:10px 12px; cursor:pointer;
+}
+.task-list .inbox-item.is-active {
+  border-color:var(--brand); background:var(--brand-soft);
+  box-shadow:inset 3px 0 0 var(--brand);
+}
+.task-list .inbox-item-top {
+  display:flex; justify-content:space-between; gap:8px; align-items:center; margin-bottom:4px;
+}
 .task-card {
   width:100%; text-align:left; border:1px solid var(--border); border-radius:10px;
   background:#fafbfc; padding:12px; cursor:pointer; display:grid; gap:8px;

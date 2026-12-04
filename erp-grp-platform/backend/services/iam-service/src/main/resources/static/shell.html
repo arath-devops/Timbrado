@@ -324,6 +324,86 @@
         </section>
       </section>
 
+      <section class="page" data-page="compras" hidden>
+        <header class="dash-hero">
+          <div>
+            <p class="eyebrow">Operación</p>
+            <h1>Compras</h1>
+            <p class="lead">Requisiciones y órdenes de compra · carcasa demo del ciclo de abastecimiento.</p>
+          </div>
+          <button type="button" class="btn btn-ghost" id="backHomeFromCompras">← Inicio</button>
+        </header>
+
+        <div class="bandeja-toolbar">
+          <div class="tabs" role="tablist" aria-label="Documentos de compras">
+            <button type="button" class="tab is-active" data-compras-tab="RQ">Requisiciones</button>
+            <button type="button" class="tab" data-compras-tab="OC">Órdenes de compra</button>
+          </div>
+          <div class="bandeja-filters">
+            <input id="comprasSearch" type="search" placeholder="Buscar folio, proveedor o solicitante…" autocomplete="off"/>
+            <select id="comprasStatus" aria-label="Estado">
+              <option value="">Todos</option>
+              <option value="DRAFT">Borrador</option>
+              <option value="PENDING">En aprobación</option>
+              <option value="APPROVED">Aprobado</option>
+              <option value="REJECTED">Rechazado</option>
+              <option value="OPEN">Abierta</option>
+              <option value="PARTIAL">Parcial</option>
+              <option value="CLOSED">Cerrada</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="btnNewComprasDoc">Nueva</button>
+          </div>
+        </div>
+
+        <div class="bandeja-layout">
+          <section class="panel bandeja-list-panel">
+            <div class="panel-head">
+              <h2 id="comprasListTitle">Requisiciones</h2>
+              <span class="count-badge" id="comprasCount">0</span>
+            </div>
+            <div id="comprasList" class="task-list"></div>
+          </section>
+          <aside class="panel bandeja-detail-panel" id="comprasDetail">
+            <p class="empty" id="comprasDetailEmpty">Selecciona un documento para ver el detalle.</p>
+            <div id="comprasDetailBody" hidden>
+              <div class="detail-top">
+                <span class="pill soft" id="comprasDocType">RQ</span>
+                <span class="tag" id="comprasDocStatus">—</span>
+              </div>
+              <h2 id="comprasDocFolio">—</h2>
+              <p class="lead" id="comprasDocSummary">—</p>
+              <dl class="detail-grid">
+                <div><dt>Solicitante</dt><dd id="comprasDocRequester">—</dd></div>
+                <div><dt>Área / empresa</dt><dd id="comprasDocOrg">—</dd></div>
+                <div><dt>Proveedor</dt><dd id="comprasDocVendor">—</dd></div>
+                <div><dt>Monto</dt><dd id="comprasDocAmount">—</dd></div>
+                <div><dt>Fecha</dt><dd id="comprasDocDate">—</dd></div>
+                <div><dt>Líneas</dt><dd id="comprasDocLines">—</dd></div>
+              </dl>
+              <div class="role-section-title" style="margin-top:12px">Partidas</div>
+              <div class="cat-table-wrap">
+                <table class="cat-table" aria-label="Partidas">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Descripción</th>
+                      <th>Cant.</th>
+                      <th>Importe</th>
+                    </tr>
+                  </thead>
+                  <tbody id="comprasLinesBody"></tbody>
+                </table>
+              </div>
+              <div class="detail-actions" style="margin-top:14px">
+                <button type="button" class="btn btn-primary" id="btnComprasSend" hidden>Enviar a aprobación</button>
+                <button type="button" class="btn btn-ghost" id="btnComprasOpenBandeja" hidden>Ver en bandeja</button>
+              </div>
+              <p class="foot-note" id="comprasDocNote"></p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
       <section class="page" data-page="stub" hidden>
         <h1 id="stubTitle">Módulo</h1>
         <p class="lead">Esta pantalla se construirá en una fase posterior.</p>
