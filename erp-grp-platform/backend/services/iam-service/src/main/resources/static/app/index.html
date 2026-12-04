@@ -404,6 +404,62 @@
         </div>
       </section>
 
+      <section class="page" data-page="ops" hidden>
+        <header class="dash-hero">
+          <div>
+            <p class="eyebrow" id="opsEyebrow">Módulo</p>
+            <h1 id="opsTitle">Módulo</h1>
+            <p class="lead" id="opsLead">Carcasa demo.</p>
+          </div>
+          <button type="button" class="btn btn-ghost" id="backHomeFromOps">← Inicio</button>
+        </header>
+
+        <div class="bandeja-toolbar">
+          <div class="tabs" id="opsTabs" role="tablist" aria-label="Vistas del módulo"></div>
+          <div class="bandeja-filters">
+            <input id="opsSearch" type="search" placeholder="Buscar…" autocomplete="off"/>
+            <select id="opsStatus" aria-label="Estado">
+              <option value="">Todos</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="btnNewOpsDoc">Nuevo</button>
+          </div>
+        </div>
+
+        <div class="bandeja-layout">
+          <section class="panel bandeja-list-panel">
+            <div class="panel-head">
+              <h2 id="opsListTitle">Documentos</h2>
+              <span class="count-badge" id="opsCount">0</span>
+            </div>
+            <div id="opsList" class="task-list"></div>
+          </section>
+          <aside class="panel bandeja-detail-panel" id="opsDetail">
+            <p class="empty" id="opsDetailEmpty">Selecciona un registro para ver el detalle.</p>
+            <div id="opsDetailBody" hidden>
+              <div class="detail-top">
+                <span class="pill soft" id="opsDocType">—</span>
+                <span class="tag" id="opsDocStatus">—</span>
+              </div>
+              <h2 id="opsDocFolio">—</h2>
+              <p class="lead" id="opsDocSummary">—</p>
+              <dl class="detail-grid" id="opsDocGrid"></dl>
+              <div class="role-section-title" id="opsLinesTitle" style="margin-top:12px">Detalle</div>
+              <div class="cat-table-wrap">
+                <table class="cat-table" aria-label="Detalle">
+                  <thead id="opsLinesHead"></thead>
+                  <tbody id="opsLinesBody"></tbody>
+                </table>
+              </div>
+              <div class="detail-actions" style="margin-top:14px">
+                <button type="button" class="btn btn-primary" id="btnOpsPrimary" hidden>Acción</button>
+                <button type="button" class="btn btn-ghost" id="btnOpsBandeja" hidden>Ver en bandeja</button>
+              </div>
+              <p class="foot-note" id="opsDocNote"></p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
       <section class="page" data-page="stub" hidden>
         <h1 id="stubTitle">Módulo</h1>
         <p class="lead">Esta pantalla se construirá en una fase posterior.</p>
@@ -606,6 +662,7 @@
     </footer>
   </aside>
 
+  <script src="ops-modules.js"></script>
   <script src="shell.js"></script>
 </body>
 </html>

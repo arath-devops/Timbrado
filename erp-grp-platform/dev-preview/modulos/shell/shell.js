@@ -535,12 +535,19 @@
     catalogos: document.querySelector('[data-page="catalogos"]'),
     usuarios: document.querySelector('[data-page="usuarios"]'),
     compras: document.querySelector('[data-page="compras"]'),
+    ops: document.querySelector('[data-page="ops"]'),
     stub: document.querySelector('[data-page="stub"]')
   };
   let comprasTab = 'RQ';
   let selectedComprasId = null;
   const comprasSearch = document.getElementById('comprasSearch');
   const comprasStatus = document.getElementById('comprasStatus');
+  let opsRoute = null;
+  let opsTab = null;
+  let selectedOpsId = null;
+  const opsSearch = document.getElementById('opsSearch');
+  const opsStatus = document.getElementById('opsStatus');
+  const opsTabs = document.getElementById('opsTabs');
   const backHomeFromUsuarios = document.getElementById('backHomeFromUsuarios');
   const iamUserBody = document.getElementById('iamUserBody');
   const iamUserSearch = document.getElementById('iamUserSearch');
@@ -885,6 +892,165 @@
     setComprasTab(comprasTab);
   };
 
+  const currentOpsMod = () => (window.ErpOpsModules && window.ErpOpsModules.get(opsRoute)) || null;
+
+  const filteredOpsItems = () => {
+    const mod = currentOpsMod();
+    if (!mod) return [];
+    const q = (opsSearch.value || '').trim().toLowerCase();
+    const st = opsStatus.value;
+    return (mod.items || []).filter((d) => {
+      if (opsTab && d.tab !== opsTab) return false;
+      if (st && d.status !== st) return false;
+      if (q) {
+        const hay = [d.folio, d.title, d.summary, d.party, d.org].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  };
+
+  const renderOpsDetail = (doc) => {
+    const empty = document.getElementById('opsDetailEmpty');
+    const body = document.getElementById('opsDetailBody');
+    const mod = currentOpsMod();
+    if (!doc || !mod) {
+      empty.hidden = false;
+      body.hidden = true;
+      return;
+    }
+    empty.hidden = true;
+    body.hidden = false;
+    const st = window.ErpOpsModules.statusMeta(doc.status);
+    document.getElementById('opsDocType').textContent = doc.type || '—';
+    const statusEl = document.getElementById('opsDocStatus');
+    statusEl.textContent = st.label;
+    statusEl.className = 'tag ' + st.tone;
+    document.getElementById('opsDocFolio').textContent = doc.folio;
+    document.getElementById('opsDocSummary').textContent = doc.summary;
+    document.getElementById('opsDocGrid').innerHTML = (mod.fields || []).map((f) => `
+      <div><dt>${f.label}</dt><dd>${doc[f.key] || '—'}</dd></div>
+    `).join('');
+    document.getElementById('opsLinesTitle').textContent = mod.linesTitle || 'Detalle';
+    const cols = window.ErpOpsModules.lineCols;
+    document.getElementById('opsLinesHead').innerHTML =
+      '<tr><th>#</th>' + cols.map((c) => `<th>${c.label}</th>`).join('') + '</tr>';
+    document.getElementById('opsLinesBody').innerHTML = (doc.lines || []).map((ln, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        ${cols.map((c) => `<td>${ln[c.key] != null ? ln[c.key] : '—'}</td>`).join('')}
+      </tr>
+    `).join('');
+    const btnPrimary = document.getElementById('btnOpsPrimary');
+    const btnBandeja = document.getElementById('btnOpsBandeja');
+    if (mod.primaryAction === 'export') {
+      btnPrimary.hidden = false;
+      btnPrimary.textContent = 'Exportar eventos';
+    } else if (mod.primaryAction === 'run') {
+      btnPrimary.hidden = false;
+      btnPrimary.textContent = 'Ejecutar reporte';
+    } else if (doc.status === 'DRAFT') {
+      btnPrimary.hidden = false;
+      btnPrimary.textContent = 'Enviar / publicar';
+    } else {
+      btnPrimary.hidden = true;
+    }
+    btnBandeja.hidden = !doc.bandejaTaskId;
+    document.getElementById('opsDocNote').textContent = mod.note || '';
+  };
+
+  const renderOps = () => {
+    const mod = currentOpsMod();
+    if (!mod) return;
+    const list = filteredOpsItems();
+    const tabMeta = (mod.tabs || []).find((t) => t.id === opsTab);
+    document.getElementById('opsListTitle').textContent = (tabMeta && tabMeta.label) || 'Registros';
+    document.getElementById('opsCount').textContent = String(list.length);
+    document.getElementById('btnNewOpsDoc').textContent = mod.newLabel || 'Nuevo';
+    const box = document.getElementById('opsList');
+    if (!list.length) {
+      box.innerHTML = '<p class="empty">No hay registros con estos filtros.</p>';
+      selectedOpsId = null;
+      renderOpsDetail(null);
+      return;
+    }
+    if (!selectedOpsId || !list.some((d) => d.id === selectedOpsId)) {
+      selectedOpsId = list[0].id;
+    }
+    box.innerHTML = list.map((d) => {
+      const st = window.ErpOpsModules.statusMeta(d.status);
+      const active = d.id === selectedOpsId;
+      return `
+        <button type="button" class="inbox-item linkish ${active ? 'is-active' : ''}" data-ops-id="${d.id}">
+          <div class="inbox-item-top">
+            <strong>${d.folio}</strong>
+            <span class="tag ${st.tone}">${st.label}</span>
+          </div>
+          <div class="muted">${d.title}</div>
+          <div class="muted">${d.amount || ''} ${d.party ? '· ' + d.party : ''}</div>
+        </button>
+      `;
+    }).join('');
+    box.querySelectorAll('[data-ops-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedOpsId = btn.dataset.opsId;
+        renderOps();
+      });
+    });
+    renderOpsDetail((mod.items || []).find((d) => d.id === selectedOpsId) || null);
+  };
+
+  const setOpsTab = (tabId) => {
+    const mod = currentOpsMod();
+    if (!mod) return;
+    opsTab = tabId;
+    selectedOpsId = null;
+    opsTabs.querySelectorAll('[data-ops-tab]').forEach((el) => {
+      el.classList.toggle('is-active', el.dataset.opsTab === tabId);
+    });
+    const statuses = [...new Set((mod.items || []).filter((i) => i.tab === tabId).map((i) => i.status))];
+    const current = opsStatus.value;
+    opsStatus.innerHTML = '<option value="">Todos</option>' + statuses.map((s) => {
+      const meta = window.ErpOpsModules.statusMeta(s);
+      return `<option value="${s}">${meta.label}</option>`;
+    }).join('');
+    opsStatus.value = statuses.includes(current) ? current : '';
+    renderOps();
+  };
+
+  const showOpsModule = (route, docId) => {
+    const mod = window.ErpOpsModules && window.ErpOpsModules.get(route);
+    if (!mod) {
+      showStub(route, route);
+      return;
+    }
+    opsRoute = route;
+    hideAllPages();
+    pages.ops.hidden = false;
+    document.title = 'ERP · ' + mod.title;
+    setActiveRoute(route);
+    setDrawer(false);
+    document.getElementById('opsEyebrow').textContent = mod.eyebrow || 'Módulo';
+    document.getElementById('opsTitle').textContent = mod.title;
+    document.getElementById('opsLead').textContent = mod.lead || '';
+    opsSearch.placeholder = mod.searchPlaceholder || 'Buscar…';
+    opsTabs.innerHTML = (mod.tabs || []).map((t, idx) =>
+      `<button type="button" class="tab ${idx === 0 ? 'is-active' : ''}" data-ops-tab="${t.id}">${t.label}</button>`
+    ).join('');
+    opsTabs.querySelectorAll('[data-ops-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => setOpsTab(btn.dataset.opsTab));
+    });
+    if (docId) {
+      const doc = (mod.items || []).find((d) => d.id === docId || d.folio === docId);
+      if (doc) {
+        selectedOpsId = doc.id;
+        setOpsTab(doc.tab);
+        return;
+      }
+    }
+    setOpsTab((mod.tabs && mod.tabs[0] && mod.tabs[0].id) || null);
+  };
+
   const showStub = (label, route) => {
     if ((route || '') === '/bandeja' || (label || '').toLowerCase().includes('bandeja')) {
       showBandeja();
@@ -900,6 +1066,10 @@
     }
     if ((route || '') === '/compras' || (label || '').toLowerCase().includes('compra')) {
       showCompras();
+      return;
+    }
+    if (window.ErpOpsModules && window.ErpOpsModules.get(route)) {
+      showOpsModule(route);
       return;
     }
     hideAllPages();
@@ -932,6 +1102,10 @@
       showCompras();
       return;
     }
+    if (window.ErpOpsModules && window.ErpOpsModules.get(route)) {
+      showOpsModule(route);
+      return;
+    }
     showStub(label, route);
   };
 
@@ -949,6 +1123,7 @@
   backHomeFromCatalogos.addEventListener('click', () => showDashboard());
   backHomeFromUsuarios.addEventListener('click', () => showDashboard());
   document.getElementById('backHomeFromCompras').addEventListener('click', () => showDashboard());
+  document.getElementById('backHomeFromOps').addEventListener('click', () => showDashboard());
   document.getElementById('backCatalogHub').addEventListener('click', () => {
     selectedCatalogId = null;
     showCatalogHub();
@@ -958,6 +1133,42 @@
   });
   comprasSearch.addEventListener('input', renderCompras);
   comprasStatus.addEventListener('change', renderCompras);
+  opsSearch.addEventListener('input', renderOps);
+  opsStatus.addEventListener('change', renderOps);
+  document.getElementById('btnNewOpsDoc').addEventListener('click', () => {
+    const mod = currentOpsMod();
+    confirmModalTitle.textContent = (mod && mod.newLabel) || 'Nuevo';
+    confirmModalText.textContent = 'En esta carcasa el alta real vendrá con el microservicio del módulo.';
+    confirmModalHint.textContent = 'Por ahora explora los registros demo de la lista.';
+    confirmModalOk.textContent = 'Entendido';
+    confirmModalOk.classList.remove('btn-danger', 'btn-ok');
+    confirmModalOk.classList.add('btn-primary');
+    confirmAction = () => setConfirmModal(false);
+    setConfirmModal(true);
+  });
+  document.getElementById('btnOpsPrimary').addEventListener('click', () => {
+    const mod = currentOpsMod();
+    const doc = ((mod && mod.items) || []).find((d) => d.id === selectedOpsId);
+    confirmModalTitle.textContent = document.getElementById('btnOpsPrimary').textContent;
+    confirmModalText.textContent = doc
+      ? 'Acción demo sobre «' + doc.folio + '».'
+      : 'Acción demo del módulo.';
+    confirmModalHint.textContent = 'Sin efecto persistente fuera de esta sesión.';
+    confirmModalOk.textContent = 'Entendido';
+    confirmModalOk.classList.remove('btn-danger', 'btn-ok');
+    confirmModalOk.classList.add('btn-primary');
+    if (doc && doc.status === 'DRAFT' && !mod.primaryAction) {
+      doc.status = 'PENDING';
+      renderOps();
+    }
+    confirmAction = () => setConfirmModal(false);
+    setConfirmModal(true);
+  });
+  document.getElementById('btnOpsBandeja').addEventListener('click', () => {
+    const mod = currentOpsMod();
+    const doc = ((mod && mod.items) || []).find((d) => d.id === selectedOpsId);
+    if (doc && doc.bandejaTaskId) showBandeja(doc.bandejaTaskId);
+  });
   document.getElementById('btnNewComprasDoc').addEventListener('click', () => {
     confirmModalTitle.textContent = comprasTab === 'RQ' ? 'Nueva requisición' : 'Nueva orden de compra';
     confirmModalText.textContent = 'En esta carcasa aún no se crea el documento; el alta real vendrá con el microservicio de compras.';
@@ -2124,11 +2335,14 @@
     flattenItems(sections).length + ' accesos de menú';
   const bootParams = new URLSearchParams(location.search);
   const bootPage = bootParams.get('page');
+  const bootRoute = bootPage ? '/' + bootPage.replace(/^\//, '') : '';
   if (bootPage === 'usuarios') showUsuarios();
   else if (bootPage === 'bandeja') showBandeja();
   else if (bootPage === 'catalogos') showCatalogos();
   else if (bootPage === 'compras') showCompras(bootParams.get('doc') || null);
-  else showDashboard();
+  else if (window.ErpOpsModules && window.ErpOpsModules.get(bootRoute)) {
+    showOpsModule(bootRoute, bootParams.get('doc') || null);
+  } else showDashboard();
   const bootIamTab = (bootParams.get('iam') || '').toUpperCase();
   if (bootPage === 'usuarios' && (bootIamTab === 'ROLES' || bootIamTab === 'MODULES' || bootIamTab === 'USERS')) {
     const bootRole = bootParams.get('role');

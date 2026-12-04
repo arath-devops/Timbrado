@@ -37,12 +37,13 @@
       "status": "listo",
       "phase": "Fase 1",
       "path": "modulos/shell/",
-      "summary": "Shell + Bandeja + Catálogos + Usuarios/permisos (carcasa).",
+      "summary": "Shell completo: IAM, Compras y carcasas de operación/finanzas/plataforma.",
       "checks": [
         "Bandeja y Catálogos",
-        "Usuarios: alta/edición/bloqueo",
-        "Roles Freeze + matriz módulos",
-        "Compras: RQ/OC lista + detalle",
+        "Usuarios / Roles / Bitácora",
+        "Compras RQ/OC",
+        "Inventarios, Ventas, CxP, Facturación, CxC",
+        "Contabilidad, Tesorería, Documentos, Auditoría, Reportes",
         "Salir vuelve al login"
       ]
     }
